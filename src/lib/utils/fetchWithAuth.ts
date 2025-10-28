@@ -13,11 +13,33 @@ export async function fetchWithAuth(pathOrUrl: string, options: RequestInit = {}
 
 	const isAbsolute = /^https?:\/\//i.test(pathOrUrl);
 	const url = isAbsolute ? pathOrUrl : API_BASE + pathOrUrl.replace(/^\//, '');
-	const res = await fetch(url, { ...options, headers });
 
-	if (!res.ok) {
-		throw new Error(`Request failed: ${res.status}`);
+	// Request timeout (abort) to avoid hanging forever in production
+	const controller = new AbortController();
+	const timeoutMs = 15000; // 15s
+	const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+	let res: Response;
+	try {
+		res = await fetch(url, { ...options, headers, signal: controller.signal });
+	} finally {
+		clearTimeout(timeoutId);
 	}
 
-	return res.json();
+	let data: any = null;
+	const contentType = res.headers.get('content-type') || '';
+	if (contentType.includes('application/json')) {
+		try {
+			data = await res.json();
+		} catch {
+			data = null;
+		}
+	}
+
+	if (!res.ok) {
+		const message = data?.message || `Request failed: ${res.status}`;
+		throw new Error(message);
+	}
+
+	return data;
 }

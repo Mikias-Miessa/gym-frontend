@@ -1,7 +1,7 @@
 <script lang="ts">
     import { authStore } from '$lib/stores/authStore';
     import { goto } from '$app/navigation';
-    import { API_BASE } from '$lib/config';
+    import { fetchWithAuth } from '$lib/utils/fetchWithAuth';
 
     let email = '';
     let password = '';
@@ -13,23 +13,15 @@
       error = '';
       isSubmitting = true;
       try {
-        const res = await fetch(`${API_BASE}auth/login`, {
+        const data = await fetchWithAuth('auth/login', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password })
         });
-
-        const data = await res.json();
-
-        if (!res.ok) {
-          error = data.message || 'Login failed';
-          return;
-        }
 
         authStore.login(data.user, data.token);
         goto('/dashboard');
       } catch (err) {
-        error = 'Something went wrong';
+        error = err instanceof Error ? err.message : 'Something went wrong';
       } finally {
         isSubmitting = false;
       }
