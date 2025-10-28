@@ -1,6 +1,6 @@
 import { get } from 'svelte/store';
 import { authStore } from '../stores/authStore';
-import { API_BASE } from '$lib/config';
+import { API_BASE, API_TIMEOUT_MS } from '$lib/config';
 
 export async function fetchWithAuth(pathOrUrl: string, options: RequestInit = {}) {
 	const { token } = get(authStore);
@@ -16,12 +16,17 @@ export async function fetchWithAuth(pathOrUrl: string, options: RequestInit = {}
 
 	// Request timeout (abort) to avoid hanging forever in production
 	const controller = new AbortController();
-	const timeoutMs = 15000; // 15s
+	const timeoutMs = API_TIMEOUT_MS;
 	const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
 	let res: Response;
 	try {
 		res = await fetch(url, { ...options, headers, signal: controller.signal });
+	} catch (err) {
+		if ((err as any)?.name === 'AbortError') {
+			throw new Error(`Request timed out after ${timeoutMs}ms: ${url}`);
+		}
+		throw err as Error;
 	} finally {
 		clearTimeout(timeoutId);
 	}
