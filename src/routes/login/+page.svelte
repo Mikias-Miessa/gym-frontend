@@ -1,6 +1,7 @@
 <script lang="ts">
     import { authStore } from '$lib/stores/authStore';
     import { goto } from '$app/navigation';
+    import { API_BASE } from '$lib/config';
 
     let email = '';
     let password = '';
@@ -12,7 +13,7 @@
       error = '';
       isSubmitting = true;
       try {
-        const res = await fetch('/auth/login', {
+        const res = await fetch(`${API_BASE}auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password })
